@@ -1,7 +1,7 @@
 name: build-push-albatrossd
 on:
   push:
-    branches: [main]
+    branches: [master]
     paths: ["albatross-control-plane/**"]
   workflow_dispatch:
 jobs:

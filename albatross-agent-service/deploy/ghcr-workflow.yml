@@ -1,7 +1,7 @@
 name: build-push-albatross-agent
 on:
   push:
-    branches: [main]
+    branches: [master]
     paths: ["albatross-agent-service/**"]
   workflow_dispatch:
 jobs:
