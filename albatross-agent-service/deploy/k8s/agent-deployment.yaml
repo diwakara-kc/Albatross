@@ -1,4 +1,4 @@
-apiVersion: apps/v1
+﻿apiVersion: apps/v1
 kind: Deployment
 metadata:
   name: albatross-agent
@@ -16,19 +16,20 @@ spec:
         app: albatross-agent
     spec:
       serviceAccountName: albatross-agent
+      # For private Quay repositories, create secret `quay-pull-secret` and uncomment:
       # imagePullSecrets:
-      #   - name: ghcr-pull-secret
+      #   - name: quay-pull-secret
       containers:
         - name: agent
-          image: ghcr.io/REPLACE_GITHUB_OWNER/albatross-agent:1.0.0
+          image: quay.io/REPLACE_QUAY_NAMESPACE/albatross-agent:1.0.0
           imagePullPolicy: IfNotPresent
           env:
             - name: ALBATROSS_CONTROL_ADDR
               value: "albatrossd.albatross-system.svc.cluster.local:9090"
             - name: ALBATROSS_AGENT_ID
-              value: "agent-aiven-01"
+              value: "agent-gke-01"
             - name: ALBATROSS_CLUSTER
-              value: "aiven-k8s-prod"
+              value: "gke-prod"
             - name: ALBATROSS_NAMESPACE
               valueFrom:
                 fieldRef:

@@ -1,4 +1,4 @@
-package server
+﻿package server
 
 import (
 	"context"
@@ -361,33 +361,107 @@ func ListenAndServeHTTP(addr string, st *store.PostgresStore, hub *Hub) error {
 const indexHTML = `<!doctype html>
 <html><head><meta charset="utf-8"/><meta name="viewport" content="width=device-width,initial-scale=1"/>
 <title>Albatross Control Plane</title>
-<style>body{font-family:Segoe UI,Arial,sans-serif;margin:20px;background:#0f172a;color:#e2e8f0}a{color:#93c5fd}
-.card{background:#1e293b;border:1px solid #334155;border-radius:10px;padding:16px;margin-bottom:12px}
-table{width:100%;border-collapse:collapse}th,td{padding:8px;border-bottom:1px solid #334155;text-align:left;font-size:13px}
-button{background:#2563eb;color:#fff;border:none;padding:6px 10px;border-radius:6px;cursor:pointer;margin-right:4px}
-button.warn{background:#d97706}button.danger{background:#dc2626}.pill{padding:2px 8px;border-radius:999px;font-size:11px;font-weight:700;background:#334155}
-.PENDING{background:#78350f}.ACCEPTED{background:#14532d}.REJECTED{background:#7f1d1d}.BLOCKED{background:#450a0a}
-input{background:#0f172a;color:#e2e8f0;border:1px solid #475569;border-radius:6px;padding:7px 8px}pre{white-space:pre-wrap}</style></head>
+<style>
+:root{
+  --bg:#f6f8fc; --bg2:#eef3fb; --card:#ffffff; --card2:#fbfdff;
+  --border:#dbe5f2; --text:#334155; --muted:#6b7c93; --heading:#1f3b5c;
+  --primary:#7ba7d7; --primary-hover:#6a97c9; --warn:#e8c98f; --danger:#e7a9a9;
+  --ok:#9cc9b2; --pill:#eaf1f9;
+}
+*{box-sizing:border-box}
+body{font-family:"Segoe UI",Arial,sans-serif;margin:0;background:linear-gradient(180deg,var(--bg),var(--bg2));color:var(--text)}
+.wrap{max-width:1280px;margin:0 auto;padding:24px}
+.header{display:flex;align-items:flex-end;justify-content:space-between;gap:16px;margin-bottom:18px}
+h1{margin:0;font-size:28px;color:var(--heading);font-weight:700;letter-spacing:0.2px}
+.subtitle{margin:6px 0 0;color:var(--muted);font-size:13px}
+.badge{background:#e8f2fb;color:#56789a;border:1px solid #d5e6f7;padding:6px 10px;border-radius:999px;font-size:12px}
+.card{background:var(--card);border:1px solid var(--border);border-radius:14px;padding:16px 18px;margin-bottom:14px;box-shadow:0 4px 14px rgba(72,97,130,0.05)}
+.card h3{margin:0 0 12px;color:var(--heading);font-size:15px}
+.toolbar{display:flex;align-items:center;gap:10px;margin-bottom:12px;flex-wrap:wrap}
+table{width:100%;border-collapse:separate;border-spacing:0}
+th,td{padding:11px 10px;border-bottom:1px solid #e6edf6;text-align:left;font-size:13px;vertical-align:middle}
+th{color:#5f728a;font-weight:600;background:#f7faff}
+tr:hover td{background:#fbfdff}
+.muted{color:var(--muted);font-size:12px}
+button{background:var(--primary);color:#fff;border:none;padding:8px 12px;border-radius:8px;cursor:pointer;margin-right:4px;font-size:12px;font-weight:600}
+button:hover{background:var(--primary-hover)}
+button.warn{background:#f2deb3;color:#6f5a2e}
+button.warn:hover{background:#ecd39c}
+button.danger{background:#f1caca;color:#7a3f3f}
+button.danger:hover{background:#eabcbc}
+button.ghost{background:#eef4fb;color:#55708d;border:1px solid #dbe7f5}
+input{background:#fcfeff;color:var(--text);border:1px solid #ccd9ea;border-radius:8px;padding:9px 10px;font-size:13px;outline:none}
+input:focus{border-color:#a9c5e4;box-shadow:0 0 0 3px rgba(123,167,215,0.12)}
+.pill{display:inline-block;padding:4px 10px;border-radius:999px;font-size:11px;font-weight:700;background:var(--pill);color:#60758f;border:1px solid #dbe7f5}
+.PENDING{background:#fbf3df;color:#8a6a2f;border-color:#f1e2b8}
+.ACCEPTED{background:#e8f6ef;color:#4f7f67;border-color:#cfe8d9}
+.REJECTED{background:#f9ecec;color:#8a5656;border-color:#efd3d3}
+.BLOCKED{background:#f6e7e7;color:#7a4444;border-color:#ebcaca}
+.online{color:#5f8f77;font-weight:600}.offline{color:#8a97a8}
+#msg{color:#6481a1;font-size:12px;margin-left:6px}
+.footer{color:#7b8da3;font-size:12px;margin-top:8px}
+</style></head>
 <body>
-<h2>Albatross Control Plane (Production)</h2>
-<p>PostgreSQL-backed control plane. Use API or this console for admission and feature management.</p>
-<div class="card"><button onclick="load()">Refresh</button> <span id="msg"></span>
-<table><thead><tr><th>Status</th><th>Agent</th><th>Cluster/Node</th><th>Version/OS</th><th>Last Heartbeat</th><th>Actions</th></tr></thead>
-<tbody id="rows"><tr><td colspan="6">Loading...</td></tr></tbody></table></div>
-<div class="card"><h3>Admission</h3>
-<input id="aid" placeholder="agent_id" style="width:280px"/> <input id="reason" placeholder="reason" style="width:260px"/>
-<button onclick="admit('ACCEPTED')">Accept</button><button class="warn" onclick="admit('REJECTED')">Reject (300s)</button><button class="danger" onclick="admit('BLOCKED')">Block</button></div>
+<div class="wrap">
+  <div class="header">
+    <div>
+      <h1>Albatross Control Plane</h1>
+      <p class="subtitle">Agent fleet management console</p>
+    </div>
+    <div class="badge" id="clock">--:--:--</div>
+  </div>
+
+  <div class="card">
+    <div class="toolbar">
+      <button onclick="load()">Refresh</button>
+      <span id="msg"></span>
+    </div>
+    <table>
+      <thead><tr><th>Status</th><th>Agent</th><th>Cluster / Node</th><th>Version / OS</th><th>Last Heartbeat</th><th>Actions</th></tr></thead>
+      <tbody id="rows"><tr><td colspan="6" class="muted">Loading...</td></tr></tbody>
+    </table>
+  </div>
+
+  <div class="card">
+    <h3>Admission Control</h3>
+    <div class="toolbar" style="margin-bottom:0">
+      <input id="aid" placeholder="agent_id" style="width:300px"/>
+      <input id="reason" placeholder="reason" style="width:320px"/>
+      <button onclick="admit('ACCEPTED')">Accept</button>
+      <button class="warn" onclick="admit('REJECTED')">Reject (300s)</button>
+      <button class="danger" onclick="admit('BLOCKED')">Block</button>
+    </div>
+    <div class="footer">Accept admits the agent and pushes feature config. Reject enforces a 5-minute reconnect backoff. Block adds to blocklist.</div>
+  </div>
+</div>
 <script>
-async function load(){const r=await fetch('/api/v1/agents');const d=await r.json();const rows=(d.agents||[]).map(a=>{const st=(a.admission_status||'').replace('ADMISSION_STATUS_','');
-return '<tr><td><span class="pill '+st+'">'+st+'</span> '+(a.online?'ONLINE':'OFFLINE')+'</td><td><b>'+a.agent_id+'</b><div style="color:#94a3b8;font-size:12px">'+(a.status_reason||'')+'</div></td>'+
-'<td>'+a.cluster+'<div style="color:#94a3b8;font-size:12px">'+a.node_name+'</div></td><td>'+a.agent_version+'<div style="color:#94a3b8;font-size:12px">'+a.os+'/'+a.arch+'</div></td>'+
-'<td>'+(a.last_heartbeat_at?new Date(a.last_heartbeat_at).toLocaleString():'-')+'</td>'+
-'<td><button onclick="sel(\''+a.agent_id+'\')">Select</button><button onclick="act(\''+a.agent_id+'\',\'ACCEPTED\')">Accept</button><button class="warn" onclick="act(\''+a.agent_id+'\',\'REJECTED\')">Reject</button></td></tr>';}).join('');
-document.getElementById('rows').innerHTML=rows||'<tr><td colspan="6">No agents registered.</td></tr>';}
+async function load(){
+  const r=await fetch('/api/v1/agents'); const d=await r.json();
+  const rows=(d.agents||[]).map(a=>{
+    const st=(a.admission_status||'').replace('ADMISSION_STATUS_','');
+    const online=a.online?'<span class="online">ONLINE</span>':'<span class="offline">OFFLINE</span>';
+    return '<tr>'+
+      '<td><span class="pill '+st+'">'+st+'</span> <span class="muted" style="margin-left:6px">'+online+'</span></td>'+
+      '<td><b style="color:#2a4668">'+a.agent_id+'</b><div class="muted">'+(a.status_reason||'')+'</div></td>'+
+      '<td>'+a.cluster+'<div class="muted">'+a.node_name+'</div></td>'+
+      '<td>'+a.agent_version+'<div class="muted">'+(a.os||'')+'/'+(a.arch||'')+'</div></td>'+
+      '<td>'+(a.last_heartbeat_at?new Date(a.last_heartbeat_at).toLocaleString():'-')+'</td>'+
+      '<td><button class="ghost" onclick="sel(\''+a.agent_id+'\')">Select</button><button onclick="act(\''+a.agent_id+'\',\'ACCEPTED\')">Accept</button><button class="warn" onclick="act(\''+a.agent_id+'\',\'REJECTED\')">Reject</button></td>'+
+    '</tr>';
+  }).join('');
+  document.getElementById('rows').innerHTML=rows||'<tr><td colspan="6" class="muted">No agents registered.</td></tr>';
+}
 function sel(id){document.getElementById('aid').value=id;}
 async function act(id,status){document.getElementById('aid').value=id;await admit(status);}
-async function admit(status){const id=document.getElementById('aid').value.trim();const reason=document.getElementById('reason').value.trim()||'operator action';
-const r=await fetch('/api/v1/agents/'+encodeURIComponent(id)+'/admission',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({status,reason,actor:'console'})});
-document.getElementById('msg').textContent=(r.ok?'OK ':'ERR ')+status+' '+id; load();}
+async function admit(status){
+  const id=document.getElementById('aid').value.trim();
+  const reason=document.getElementById('reason').value.trim()||'operator action';
+  if(!id){document.getElementById('msg').textContent='Enter agent_id';return;}
+  const r=await fetch('/api/v1/agents/'+encodeURIComponent(id)+'/admission',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({status,reason,actor:'console'})});
+  document.getElementById('msg').textContent=(r.ok?'Saved: ':'Error: ')+status+' '+id;
+  load();
+}
+function tick(){ document.getElementById('clock').textContent = new Date().toLocaleString(); }
+tick(); setInterval(tick,1000);
 load(); setInterval(load,4000);
 </script></body></html>`

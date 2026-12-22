@@ -1,4 +1,4 @@
-package main
+﻿package main
 
 import (
 	"context"
@@ -18,7 +18,7 @@ func main() {
 	httpAddr := env("ALBATROSS_HTTP_ADDR", ":8090")
 	databaseURL := os.Getenv("DATABASE_URL")
 	if databaseURL == "" {
-		log.Fatal("DATABASE_URL is required (Aiven PostgreSQL service URI). Example: postgres://user:pass@host:port/db?sslmode=require")
+		log.Fatal("DATABASE_URL is required (PostgreSQL URI). Example: postgres://user:pass@host:port/db?sslmode=require")
 	}
 
 	ctx, cancel := context.WithTimeout(context.Background(), 20*time.Second)

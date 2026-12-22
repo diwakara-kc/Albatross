@@ -1,4 +1,6 @@
-# Build: docker build -t ghcr.io/<owner>/albatrossd:1.0.0 -f deploy/Dockerfile .
+﻿# Build:
+#   podman build -t quay.io/<QUAY_NAMESPACE>/albatrossd:1.0.0 -f deploy/Dockerfile .
+#   podman push quay.io/<QUAY_NAMESPACE>/albatrossd:1.0.0
 FROM golang:1.22-alpine AS build
 WORKDIR /src
 COPY go.mod go.sum ./

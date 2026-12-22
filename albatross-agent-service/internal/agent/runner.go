@@ -1,6 +1,7 @@
-package agent
+﻿package agent
 
 import (
+	"context"
 	"bufio"
 	"crypto/sha256"
 	"encoding/hex"
@@ -55,15 +56,26 @@ type Runner struct {
 	features types.FeatureGatewayConfig
 	admitted bool
 	stopCh   chan struct{}
+
+	collector ResourceCollector
 }
 
 func NewRunner(cfg Config) *Runner {
-	return &Runner{
+	r := &Runner{
 		cfg:      cfg,
 		started:  time.Now(),
 		features: types.DefaultFeatureConfig(),
 		stopCh:   make(chan struct{}),
 	}
+	c, err := NewK8sCollector()
+	if err != nil {
+		log.Printf("[agent] kubernetes collector unavailable, using simulated collector: %v", err)
+		r.collector = &SimulatedCollector{}
+	} else {
+		log.Printf("[agent] kubernetes collector initialized (real cluster discovery enabled)")
+		r.collector = c
+	}
+	return r
 }
 
 func (r *Runner) Run() {
@@ -338,8 +350,22 @@ func (r *Runner) snapshotLoop(enc *json.Encoder, done <-chan struct{}) {
 }
 
 func (r *Runner) collectResources(f types.FeatureGatewayConfig) []types.ResourceRecord {
+	ctx, cancel := context.WithTimeout(context.Background(), 45*time.Second)
+	defer cancel()
+	resources, err := r.collector.Collect(ctx, r.cfg, f)
+	if err != nil {
+		log.Printf("[agent] collection error: %v", err)
+		return nil
+	}
+	return resources
+}
+
+// SimulatedCollector is a safe fallback when Kubernetes API is not available (e.g. local dev without cluster).
+type SimulatedCollector struct{}
+
+func (s *SimulatedCollector) Collect(_ context.Context, cfg Config, f types.FeatureGatewayConfig) ([]types.ResourceRecord, error) {
 	var out []types.ResourceRecord
-	ns := r.cfg.Namespace
+	ns := cfg.Namespace
 
 	if f.CollectWorkloads {
 		out = append(out,
@@ -376,9 +402,8 @@ func (r *Runner) collectResources(f types.FeatureGatewayConfig) []types.Resource
 			types.ResourceRecord{Kind: "PodMetrics", Namespace: ns, Name: "payments-worker-5c6b7", Meta: map[string]any{"cpu_m": 18, "memory_mib": 96, "phase": "Running"}},
 		)
 	}
-	return out
+	return out, nil
 }
-
 func (r *Runner) buildRegister() types.AgentRegister {
 	host, _ := os.Hostname()
 	nodeIP := guessLocalIP()

@@ -1,4 +1,4 @@
-apiVersion: apps/v1
+﻿apiVersion: apps/v1
 kind: Deployment
 metadata:
   name: albatrossd
@@ -15,9 +15,12 @@ spec:
       labels:
         app: albatrossd
     spec:
+      # For private Quay repositories, create secret `quay-pull-secret` and uncomment:
+      # imagePullSecrets:
+      #   - name: quay-pull-secret
       containers:
         - name: albatrossd
-          image: ghcr.io/REPLACE_GITHUB_OWNER/albatrossd:1.0.0
+          image: quay.io/REPLACE_QUAY_NAMESPACE/albatrossd:1.0.0
           imagePullPolicy: IfNotPresent
           env:
             - name: ALBATROSS_GRPC_ADDR
@@ -77,7 +80,7 @@ spec:
       targetPort: 8090
   type: ClusterIP
 ---
-# Expose console via Ingress in real prod. LoadBalancer shown as simple option.
+# Expose console via Ingress/TLS in real prod. LoadBalancer shown as simple option for GKE.
 apiVersion: v1
 kind: Service
 metadata:
