@@ -1,0 +1,55 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: albatross-agent
+  namespace: albatross-system
+  labels:
+    app: albatross-agent
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: albatross-agent
+  template:
+    metadata:
+      labels:
+        app: albatross-agent
+    spec:
+      serviceAccountName: albatross-agent
+      # imagePullSecrets:
+      #   - name: ghcr-pull-secret
+      containers:
+        - name: agent
+          image: ghcr.io/REPLACE_GITHUB_OWNER/albatross-agent:1.0.0
+          imagePullPolicy: IfNotPresent
+          env:
+            - name: ALBATROSS_CONTROL_ADDR
+              value: "albatrossd.albatross-system.svc.cluster.local:9090"
+            - name: ALBATROSS_AGENT_ID
+              value: "agent-aiven-01"
+            - name: ALBATROSS_CLUSTER
+              value: "aiven-k8s-prod"
+            - name: ALBATROSS_NAMESPACE
+              valueFrom:
+                fieldRef:
+                  fieldPath: metadata.namespace
+            - name: ALBATROSS_NODE_NAME
+              valueFrom:
+                fieldRef:
+                  fieldPath: spec.nodeName
+            - name: ALBATROSS_AGENT_VERSION
+              value: "1.0.0"
+          resources:
+            requests:
+              cpu: 50m
+              memory: 64Mi
+            limits:
+              cpu: 200m
+              memory: 256Mi
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            runAsNonRoot: true
+            capabilities:
+              drop: ["ALL"]
+      terminationGracePeriodSeconds: 10
